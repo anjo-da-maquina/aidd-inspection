@@ -121,10 +121,10 @@ def _run_sample(name, bug="", baseline=None, update=False):
 
 
 # 期待: 3サンプルとも関門1は合格(独立判定者が整合と判定)。判定不能になるべき例は test_gate1_* の変異テストで確認
-EXPECT_G1 = {"loan": PASS, "inventory": PASS, "wizard": PASS}
+EXPECT_G1 = {"loan": PASS, "inventory": PASS, "wizard": PASS, "meeting_room": PASS}
 
 
-@pytest.mark.parametrize("name", ["loan", "inventory", "wizard"])
+@pytest.mark.parametrize("name", ["loan", "inventory", "wizard", "meeting_room"])
 def test_new_samples_gate1_expected(name):
     F, _ = gate1.run(str(SAMPLES / name)); assert overall(F) == EXPECT_G1[name], [f for f in F if f.verdict != PASS]
 

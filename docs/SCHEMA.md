@@ -99,3 +99,6 @@ judge: judgments.jsonを書いたエージェント/人    # designerと同一�
 - `given_db: [SQL, ...]`: そのケースの前に実行するSQL(既存データの前提。例: 既存予約の INSERT)。ケースごとにDBは初期状態に戻る。
 - `db_after: {query, rows}`: 拒否されるべき入力のあと、DBがこの結果のまま変化していないことを確認する。
 - `then: {selector, rows}`: 受理後の画面のテーブル表示を確認する。
+
+## action / button の任意項目
+- `given_db: [SQL, ...]`(action の submit_ok で使える): 実行前に投入するSQL。

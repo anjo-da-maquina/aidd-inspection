@@ -247,6 +247,8 @@ def _exec(c, page, base, s, errs, bad, refs, design) -> Finding:
         return R(ok, "エラーメッセージが設計通り", f"エラーメッセージ不一致(設計:{v['message']!r} 実際:{got!r})")
     if k == "action":
         a = c["action"]
+        for sql in a.get("given_db", []):           # 事前に必要なDB状態を投入する
+            con_ = sqlite3.connect(_CFG["db"]); con_.execute(sql); con_.commit(); con_.close()
         if a.get("kind") == "navigate":
             page.click(a["selector"]); page.wait_for_load_state(); ok = _urlpath(page).endswith(a["goto"])
             return R(ok, "遷移先が設計通り", f"遷移先不一致(設計:{a['goto']} 実際:{page.url})")
@@ -353,6 +355,11 @@ def _exec(c, page, base, s, errs, bad, refs, design) -> Finding:
                 rows = page.eval_on_selector_all(th["selector"] + " tbody tr", "rs=>rs.map(r=>[...r.cells].map(c=>c.textContent.trim()))")
                 exp = [[str(x) for x in r] for r in th["rows"]]
                 if rows != exp: return Finding(cid, FAIL, f"受理後の画面表示が設計と不一致(設計:{exp} 実際:{rows})", refs)
+            da_ = lc.get("db_after")
+            if ok and da_:
+                got_db = _q(da_["query"])
+                if got_db != [list(r) for r in da_["rows"]]:
+                    return Finding(cid, FAIL, f"受理後のDBが設計と不一致(設計:{da_['rows']} 実際:{got_db})", refs)
             return R(ok, "論理条件(受理されるべき入力)が受理された", f"受理されるべき入力が拒否された/遷移しない(URL:{info})")
         got = _visible_err(page, ex["error_selector"])
         if _urlpath(page).endswith(sub["goto"]): return Finding(cid, FAIL, f"拒否されるべき入力で登録/遷移してしまった(URL:{page.url})", refs)
