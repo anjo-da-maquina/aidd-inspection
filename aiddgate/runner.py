@@ -46,6 +46,14 @@ def run(design: dict, base: str, shots_dir: str | None = None, db_path: str | No
     global _CFG
     _CFG = {"db": db_path, "baseline": baseline_dir, "update": update_baseline, "shots": shots_dir}
     snap = None
+    if db_path and not Path(db_path).exists():
+        try:  # DBを遅延作成するアプリ: 一度アクセスして初期化してから初期状態を保存する
+            import urllib.request
+            for sc in design.get("screens", []):
+                try: urllib.request.urlopen(base + sc["path"], timeout=10).read()
+                except Exception: pass
+        except Exception:
+            pass
     if db_path and Path(db_path).exists():
         snap = db_path + ".snapshot"; shutil.copy(db_path, snap)
     F: list[Finding] = []
@@ -123,6 +131,11 @@ def _submit_action(s):
     return next((a for a in s["actions"] if a.get("kind") == "submit_ok"), None)
 
 
+def _urlpath(page):
+    from urllib.parse import urlparse
+    return urlparse(page.url).path
+
+
 def _submit_ok(page, s, base):
     sub = _submit_action(s)
     page.click(sub["selector"]); page.wait_for_load_state()
@@ -145,7 +158,7 @@ def _exec(c, page, base, s, errs, bad, refs, design) -> Finding:
         ok = st < 400 and s["name"] in page.inner_text("h1") and page.url.split("?")[0].endswith(s["path"])
         return R(ok, "画面が開き見出しが設計の画面名と一致", f"画面が開かない/見出し不一致(status {st}, 設計:{s['name']}, URL:{page.url})")
     if k == "redirect_anon":
-        page.goto(base + s["path"]); ok = page.url.endswith(c["to"])
+        page.goto(base + s["path"]); ok = _urlpath(page).endswith(c["to"])
         return R(ok, "未ログインで想定先へ遷移", f"未ログインで {c['to']} に遷移せず(実際: {page.url})")
     if k not in ("db_initial",):
         _reach(page, base, design, items, s) if s else None
@@ -174,7 +187,7 @@ def _exec(c, page, base, s, errs, bad, refs, design) -> Finding:
         fill_valid(page, s, items, pre=pre)
         if controls.get_value(page, it) != o["value"]: return Finding(cid, FAIL, f"選択肢 {o['value']} を選べない", refs)
         sub = _submit_ok(page, s, base)
-        ok = page.url.endswith(sub["goto"])
+        ok = _urlpath(page).endswith(sub["goto"])
         return R(ok, f"選択肢 {o.get('label', o['value'])} で申請が通る", f"設計上有効な選択肢 {o['value']} で申請できない(URL:{page.url})")
     if k == "radio_exclusive":
         it = c["item"]; bad_ = []
@@ -189,7 +202,7 @@ def _exec(c, page, base, s, errs, bad, refs, design) -> Finding:
         controls.set_value(page, it, allv[:1]); b = controls.get_value(page, it)
         ok = a == sorted(allv) and b == sorted(allv[:1])
         fill_valid(page, s, items, pre=[(it["id"], allv)]); sub = _submit_ok(page, s, base)
-        ok = ok and page.url.endswith(sub["goto"])
+        ok = ok and _urlpath(page).endswith(sub["goto"])
         return R(ok, "複数選択・解除ができ、全選択でも申請が通る", f"複数選択の挙動が設計と不一致(全選択:{a} 1つ:{b} URL:{page.url})")
     if k == "visible_toggle":
         it = c["item"]; vw = it["visible_when"]; ctrl = items[vw["item"]]
@@ -216,7 +229,7 @@ def _exec(c, page, base, s, errs, bad, refs, design) -> Finding:
         fill_valid(page, s, items, pre=_pre_for(it)); controls.set_value(page, it, val)
         sub = _submit_ok(page, s, base)
         got = _visible_err(page, it["error_selector"]) if it.get("error_selector") else ""
-        ok = page.url.endswith(sub["goto"]) and not got
+        ok = _urlpath(page).endswith(sub["goto"]) and not got
         return R(ok, f"境界値({bk}={len(val) if bk=='max_length' else val})が受理された", f"設計上有効な境界値({bk})が拒否された(エラー:{got!r} URL:{page.url})")
     if k == "validation":
         it, v = c["item"], c["v"]; w = v["when"]
@@ -235,12 +248,12 @@ def _exec(c, page, base, s, errs, bad, refs, design) -> Finding:
     if k == "action":
         a = c["action"]
         if a.get("kind") == "navigate":
-            page.click(a["selector"]); page.wait_for_load_state(); ok = page.url.endswith(a["goto"])
+            page.click(a["selector"]); page.wait_for_load_state(); ok = _urlpath(page).endswith(a["goto"])
             return R(ok, "遷移先が設計通り", f"遷移先不一致(設計:{a['goto']} 実際:{page.url})")
         if a.get("kind") == "submit_ok":
             fill_valid(page, s, items, design_vals=a.get("input"))
             page.click(a["selector"]); page.wait_for_load_state()
-            ok = page.url.endswith(a["goto"]) and all(t in page.inner_text("body") for t in a.get("expect_text", []))
+            ok = _urlpath(page).endswith(a["goto"]) and all(t in page.inner_text("body") for t in a.get("expect_text", []))
             return R(ok, "登録後の遷移・表示が設計通り", f"登録後の遷移/表示が設計と不一致(実際:{page.url})")
         if a.get("kind") == "back":
             page.click(a["selector"]); page.wait_for_load_state(); ok = urlparse(page.url).path == a["goto"]
@@ -250,7 +263,7 @@ def _exec(c, page, base, s, errs, bad, refs, design) -> Finding:
             page.click(a["selector"]); page.wait_for_load_state(); got = _visible_err(page, a["error_selector"])
             return R(got == a["message"], "ログイン失敗メッセージが設計通り", f"不一致(設計:{a['message']!r} 実際:{got!r})")
         if a.get("kind") == "login_ok":
-            _login(page, base, design); ok = page.url.endswith(a["goto"])
+            _login(page, base, design); ok = _urlpath(page).endswith(a["goto"])
             return R(ok, "ログイン成功後の遷移が設計通り", f"遷移不一致(実際:{page.url})")
         return Finding(cid, UND, f"未対応のaction種別 {a.get('kind')}(検証していない)", refs)
     if k == "label_assoc":
@@ -295,7 +308,7 @@ def _exec(c, page, base, s, errs, bad, refs, design) -> Finding:
         if ky.get("fill_valid"): fill_valid(page, s, items)
         if "type" in ky: page.fill(ky["target"], ky["type"])
         page.focus(ky["target"]); page.keyboard.press(ky["key"]); page.wait_for_timeout(300); page.wait_for_load_state()
-        if "goto" in ex: ok, info = page.url.endswith(ex["goto"]), page.url
+        if "goto" in ex: ok, info = _urlpath(page).endswith(ex["goto"]), page.url
         elif ex.get("stay"): ok, info = page.url.split("?")[0].endswith(s["path"]), page.url
         else: ok, info = page.input_value(ky["target"]) == "", page.input_value(ky["target"])
         return R(ok, f"キー {ky['key']} の挙動が設計通り", f"キー {ky['key']} の挙動が設計と不一致(期待:{ex} 実際:{info})")
@@ -332,7 +345,7 @@ def _exec(c, page, base, s, errs, bad, refs, design) -> Finding:
         page.click(sub["selector"]); page.wait_for_load_state()
         ex = lc["expect"]
         if ex == "ok":
-            ok = page.url.endswith(sub["goto"]); info = page.url
+            ok = _urlpath(page).endswith(sub["goto"]); info = page.url
             th = lc.get("then")
             if ok and th:
                 rows = page.eval_on_selector_all(th["selector"] + " tbody tr", "rs=>rs.map(r=>[...r.cells].map(c=>c.textContent.trim()))")
@@ -340,7 +353,7 @@ def _exec(c, page, base, s, errs, bad, refs, design) -> Finding:
                 if rows != exp: return Finding(cid, FAIL, f"受理後の画面表示が設計と不一致(設計:{exp} 実際:{rows})", refs)
             return R(ok, "論理条件(受理されるべき入力)が受理された", f"受理されるべき入力が拒否された/遷移しない(URL:{info})")
         got = _visible_err(page, ex["error_selector"])
-        if page.url.endswith(sub["goto"]): return Finding(cid, FAIL, f"拒否されるべき入力で登録/遷移してしまった(URL:{page.url})", refs)
+        if _urlpath(page).endswith(sub["goto"]): return Finding(cid, FAIL, f"拒否されるべき入力で登録/遷移してしまった(URL:{page.url})", refs)
         return R(got == ex["message"], "論理条件(拒否されるべき入力)が設計通り拒否された、登録されず画面に留まった", f"拒否されるべき入力のエラーが設計と不一致(設計:{ex['message']!r} 実際:{got!r} URL:{page.url})")
     if k == "displays":
         bad_ = []

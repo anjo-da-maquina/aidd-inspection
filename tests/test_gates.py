@@ -36,7 +36,8 @@ def test_gate1_missing_judgments_is_undetermined_not_pass(tmp_path):
 def test_gate1_distortion_detected(tmp_path):
     def md(des): next(i for i in des["screens"][2]["items"] if i["id"].endswith("quantity"))["max"] = 99
     def mj(j):
-        r = next(x for x in j if x["requirement"] == "R-006"); r["verdict"] = "inconsistent"; r["evidence"][0]["quote_design"] = "max: 99"
+        r = next(x for x in j if x["requirement"] == "R-006"); r["verdict"] = "inconsistent"
+        r["evidence"] = [{"element": "SCR-003.quantity", "quote_req": "1以上999以下", "quote_design": "max: 99"}]
     F, _ = gate1.run(_variant(tmp_path, md, mj))
     assert overall(F) == FAIL
     assert any(f.check == "G1-05" and "R-006" in f.refs for f in F if f.verdict == FAIL)
@@ -119,9 +120,13 @@ def _run_sample(name, bug="", baseline=None, update=False):
     finally: proc.terminate()
 
 
+# 期待: loan=合格。inventory(R-205の保証が弱い=判定者がunclear)・wizard(R-304が曖昧で人間の確認待ち)は判定不能が正しい
+EXPECT_G1 = {"loan": PASS, "inventory": UND, "wizard": UND}
+
+
 @pytest.mark.parametrize("name", ["loan", "inventory", "wizard"])
-def test_new_samples_gate1_pass(name):
-    F, _ = gate1.run(str(SAMPLES / name)); assert overall(F) == PASS, [f for f in F if f.verdict != PASS]
+def test_new_samples_gate1_expected(name):
+    F, _ = gate1.run(str(SAMPLES / name)); assert overall(F) == EXPECT_G1[name], [f for f in F if f.verdict != PASS]
 
 
 @pytest.mark.parametrize("name", ["loan", "inventory", "wizard"])
@@ -155,3 +160,12 @@ def test_patch_regression_and_declared(tmp_path):
     assert any(f.check == "PATCH-regression" and f.verdict == FAIL and "SCR-001.address:visibility" in f.refs for f in F)
     assert any(f.check == "PATCH-declared" and f.verdict == UND and "SCR-001.equip:exists" in f.refs for f in F)
     assert overall(patch.compare(before, before)) == PASS
+
+
+def test_gate1_self_judgment_is_undetermined(tmp_path):
+    d = _variant(tmp_path)
+    pv = Path(d) / "provenance.yaml"; t = pv.read_text(encoding="utf-8")
+    import re
+    pv.write_text(re.sub(r"^judge:.*$", "judge: " + re.search(r"^designer:\s*(.*)$", t, re.M).group(1), t, flags=re.M), encoding="utf-8")
+    F, _ = gate1.run(d)
+    assert overall(F) == UND and any(f.check == "G1-06" for f in F)
