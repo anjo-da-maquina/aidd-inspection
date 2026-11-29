@@ -1,4 +1,4 @@
-"""関門2: 確定設計書→実機。Playwrightで適合・操作を検証。3値(合格/不合格/判定不能)で返す。"""
+"""実機検品: 確定設計書→実機。Playwrightで適合・操作を検証。3値(合格/不合格/判定不能)で返す。"""
 from __future__ import annotations
 import os, shutil, socket, sqlite3, subprocess, sys, tempfile, time
 from pathlib import Path

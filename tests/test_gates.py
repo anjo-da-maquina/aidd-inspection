@@ -120,7 +120,7 @@ def _run_sample(name, bug="", baseline=None, update=False):
     finally: proc.terminate()
 
 
-# 期待: 3サンプルとも関門1は合格(独立判定者が整合と判定)。判定不能になるべき例は test_gate1_* の変異テストで確認
+# 期待: 3サンプルとも設計審査は合格(独立判定者が整合と判定)。判定不能になるべき例は test_gate1_* の変異テストで確認
 EXPECT_G1 = {"loan": PASS, "inventory": PASS, "wizard": PASS, "meeting_room": PASS}
 
 

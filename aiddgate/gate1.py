@@ -1,4 +1,4 @@
-"""関門1: 要望 → 設計書。『頼んだ通りの設計か』。"""
+"""設計審査: 要望 → 設計書。『頼んだ通りの設計か』。"""
 from __future__ import annotations
 import json
 import re

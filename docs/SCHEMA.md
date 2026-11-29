@@ -15,7 +15,7 @@ requirements:
 
 ## design.yaml(画面設計書)
 全要素(screen / item / action / rule / table / logic / key / button / database.tables)に `id` と `source: [R-xxx]`(根拠の要求ID)が必須。
-根拠の無い要素=勝手な追加、要求に対応する要素が無い=漏れとして関門1が不合格にする。
+根拠の無い要素=勝手な追加、要求に対応する要素が無い=漏れとして設計審査が不合格にする。
 
 ```yaml
 database:                      # 任意
@@ -75,7 +75,7 @@ screens:
     rules: [{id: SCR-002.anon, kind: redirect_if_anonymous, to: /login, source: [R-002]}]
 ```
 
-## judgments.json(関門1の意味判定。判定者が書く)
+## judgments.json(設計審査の意味判定。判定者が書く)
 `aiddgate gate1 DIR --out OUT` が出す `OUT/judge_tasks.json` を読んで作る。要求ごとに1件。
 ```json
 {"requirement": "R-005", "verdict": "consistent|inconsistent|unclear",
@@ -89,7 +89,7 @@ screens:
 ```yaml
 designer: 設計書を作ったエージェント/人
 app_author: 実装したエージェント/人
-judge: judgments.jsonを書いたエージェント/人    # designerと同一なら関門1は判定不能(自己判定)
+judge: judgments.jsonを書いたエージェント/人    # designerと同一なら設計審査は判定不能(自己判定)
 ```
 
 ## アプリ(対象システム)

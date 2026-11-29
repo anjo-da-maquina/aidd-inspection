@@ -36,7 +36,7 @@ def main(argv=None):
     if a.cmd == "gate1":
         F, _ = gate1.run(a.dir, a.out)
         if not a.no_parrhesia: F += _parrhesia("G1", a)
-        title = "関門1 要望→設計書"
+        title = "設計審査 要望→設計書"
     else:
         design = load_yaml(Path(a.dir) / "design.yaml")
         proc = None
@@ -51,7 +51,7 @@ def main(argv=None):
         finally:
             if proc: proc.terminate()
         if not a.no_parrhesia: F += _parrhesia("G2", a)
-        title = "関門2 設計書→実機"
+        title = "実機検品 設計書→実機"
     report.save(str(Path(a.out) / f"{a.cmd}.md"), title, F)
     print(report.render(title, F))
     return CODE.get(overall(F), 2)
