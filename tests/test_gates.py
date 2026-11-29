@@ -120,8 +120,8 @@ def _run_sample(name, bug="", baseline=None, update=False):
     finally: proc.terminate()
 
 
-# 期待: loan=合格。inventory(R-205の保証が弱い=判定者がunclear)・wizard(R-304が曖昧で人間の確認待ち)は判定不能が正しい
-EXPECT_G1 = {"loan": PASS, "inventory": UND, "wizard": UND}
+# 期待: loan=合格。inventory(R-205の保証が弱い=判定者がunclear)は判定不能が正しい。wizardはR-304を依頼者が確定済みで合格
+EXPECT_G1 = {"loan": PASS, "inventory": UND, "wizard": PASS}
 
 
 @pytest.mark.parametrize("name", ["loan", "inventory", "wizard"])
