@@ -341,6 +341,8 @@ def _exec(c, page, base, s, errs, bad, refs, design) -> Finding:
         return R(ok, "テーブルの列見出し・初期表示行・並び順が設計通り", f"テーブル初期表示が設計と不一致(見出し 設計:{t['columns']} 実際:{heads} / 行 設計:{exp_rows} 実際:{rows})")
     if k == "logic":
         lc = c["lc"]; sub = _submit_action(s)
+        for sql in lc.get("given_db", []):          # 事前に必要なDB状態(既存予約など)を投入する
+            con_ = sqlite3.connect(_CFG["db"]); con_.execute(sql); con_.commit(); con_.close()
         fill_valid(page, s, items, pre=[(g["item"], g["value"]) for g in lc["given"]])
         page.click(sub["selector"]); page.wait_for_load_state()
         ex = lc["expect"]
@@ -354,6 +356,11 @@ def _exec(c, page, base, s, errs, bad, refs, design) -> Finding:
             return R(ok, "論理条件(受理されるべき入力)が受理された", f"受理されるべき入力が拒否された/遷移しない(URL:{info})")
         got = _visible_err(page, ex["error_selector"])
         if _urlpath(page).endswith(sub["goto"]): return Finding(cid, FAIL, f"拒否されるべき入力で登録/遷移してしまった(URL:{page.url})", refs)
+        da = lc.get("db_after")
+        if da:
+            got_db = _q(da["query"])
+            if got_db != [list(r) for r in da["rows"]] and got_db != [tuple(r) for r in da["rows"]]:
+                return Finding(cid, FAIL, f"拒否されるべき入力なのにDBが変化した(設計:{da['rows']} 実際:{got_db})", refs)
         return R(got == ex["message"], "論理条件(拒否されるべき入力)が設計通り拒否された、登録されず画面に留まった", f"拒否されるべき入力のエラーが設計と不一致(設計:{ex['message']!r} 実際:{got!r} URL:{page.url})")
     if k == "displays":
         bad_ = []

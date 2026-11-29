@@ -94,3 +94,8 @@ judge: judgments.jsonを書いたエージェント/人    # designerと同一�
 
 ## アプリ(対象システム)
 `python app/server.py PORT` で起動する単一ファイルのHTTPサーバ。DBを使う場合は環境変数 `DB_PATH` のSQLiteを使う。
+
+## logic_rules の case で使える任意項目
+- `given_db: [SQL, ...]`: そのケースの前に実行するSQL(既存データの前提。例: 既存予約の INSERT)。ケースごとにDBは初期状態に戻る。
+- `db_after: {query, rows}`: 拒否されるべき入力のあと、DBがこの結果のまま変化していないことを確認する。
+- `then: {selector, rows}`: 受理後の画面のテーブル表示を確認する。

@@ -106,10 +106,10 @@ SAMPLES = TARGETS
 
 BUGS = {
     "loan": ["radio_init", "opt_missing", "combo_missing", "addr_always", "agree_enabled", "no_forbid", "email_any", "days_init", "days_text", "addr_optional"],
-    "inventory": ["off_by_one", "no_db_update", "low_wrong", "sort_wrong", "seed_wrong", "extra_button", "btn_label", "tab_order"],
+    "inventory": ["register_invalid", "off_by_one", "no_db_update", "low_wrong", "sort_wrong", "seed_wrong", "extra_button", "btn_label", "tab_order"],
     "wizard": ["no_restore", "no_escape", "no_enter", "focus_wrong", "err_focus", "tab_order", "period_off", "confirm_wrong", "end_equal"],
 }
-QUICK = {"loan": ["opt_missing", "addr_always"], "inventory": ["low_wrong", "no_db_update"], "wizard": ["no_restore", "tab_order"]}
+QUICK = {"loan": ["opt_missing", "addr_always"], "inventory": ["low_wrong", "no_db_update", "register_invalid"], "wizard": ["no_restore", "tab_order"]}
 
 
 def _run_sample(name, bug="", baseline=None, update=False):
@@ -120,8 +120,8 @@ def _run_sample(name, bug="", baseline=None, update=False):
     finally: proc.terminate()
 
 
-# 期待: loan=合格。inventory(R-205の保証が弱い=判定者がunclear)は判定不能が正しい。wizardはR-304を依頼者が確定済みで合格
-EXPECT_G1 = {"loan": PASS, "inventory": UND, "wizard": PASS}
+# 期待: 3サンプルとも関門1は合格(独立判定者が整合と判定)。判定不能になるべき例は test_gate1_* の変異テストで確認
+EXPECT_G1 = {"loan": PASS, "inventory": PASS, "wizard": PASS}
 
 
 @pytest.mark.parametrize("name", ["loan", "inventory", "wizard"])
