@@ -28,7 +28,7 @@ def _login(page, base, design):
     ls = next(s for s in design["screens"] if s.get("is_login"))
     acc = design["test_accounts"][0]
     page.goto(base + ls["path"])
-    for it in ls["items"]:
+    for it in ls.get("items", []):
         page.fill(it["selector"], acc[it["account_field"]])
     page.click(ls["actions"][0]["selector"])
     page.wait_for_load_state()
@@ -99,8 +99,11 @@ def _reach(page, base, design, items, s):
     """画面に到達する。flow_from があれば、元画面に有効値を入れて申請して到達する。"""
     if s.get("flow_from"):
         src = next(x for x in design["screens"] if x["id"] == s["flow_from"])
-        page.goto(base + src["path"]); fill_valid(page, src, items)
-        page.click(_submit_action(src)["selector"]); page.wait_for_load_state()
+        _reach(page, base, design, items, src)                      # 多段の経路(SCR-001→002→003)も辿る
+        fill_valid(page, src, items)
+        subs = [a for a in src.get("actions", []) if a.get("kind") == "submit_ok"]
+        sub = next((a for a in subs if a.get("goto") == s["path"]), subs[0] if subs else None)   # 行き先がこの画面の操作を選ぶ
+        page.click(sub["selector"]); page.wait_for_load_state()
         return None
     return page.goto(base + s["path"])
 
@@ -119,7 +122,7 @@ def fill_valid(page, s, items, design_vals=None, pre=None):
     for iid, v in pre:
         controls.set_value(page, items[iid], v)
     done = {iid for iid, _ in pre}
-    for it in s["items"]:
+    for it in s.get("items", []):
         if it["id"] in done: continue
         if it.get("visible_when") and not controls.visible(page, it["selector"]): continue
         v = (design_vals or {}).get(it["selector"], it.get("sample_valid"))
