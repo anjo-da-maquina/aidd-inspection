@@ -102,3 +102,6 @@ judge: judgments.jsonを書いたエージェント/人    # designerと同一�
 
 ## action / button の任意項目
 - `given_db: [SQL, ...]`(action の submit_ok で使える): 実行前に投入するSQL。
+
+## item の任意項目
+- `boundary_exempt: 理由`: 値の範囲(min/max/max_length)だけでは有効と言えない項目(例: 数量の最大が在庫に左右される)で、自動の境界値検査を免除する。免除しても合格にはならず、判定不能として残る。代替の検査は logic_rules で書く。

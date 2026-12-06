@@ -228,6 +228,8 @@ def _exec(c, page, base, s, errs, bad, refs, design) -> Finding:
         return R(got == "", "数字以外は入力できない", f"数字以外が入力できてしまう(入力後の値:{got!r})")
     if k == "boundary_ok":
         it, bk = c["item"], c["bound"]
+        if it.get("boundary_exempt"):   # 設計が理由つきで自動の境界検査を免除。合格にはせず判定不能のまま(代替の検査は設計側のケースで見る)
+            return Finding(cid, UND, f"自動の境界検査は設計により免除(理由:{it['boundary_exempt']})。代替の検査は設計側の論理ケースで確認すること", refs)
         val = "あ" * it["max_length"] if bk == "max_length" else str(it[bk])
         fill_valid(page, s, items, pre=_pre_for(it)); controls.set_value(page, it, val)
         sub = _submit_ok(page, s, base)
