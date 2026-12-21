@@ -14,7 +14,7 @@ python3 -m aiddgate gate2 samples/orders --app samples/orders/app/server.py [--b
 # Parrhesiaへ差分と完了報告を渡す場合
 python3 -m aiddgate gate2 DIR --app APP --repo IMPL_REPO --base REV --head REV --report AI_REPORT.md
 ```
-終了コード 0=合格 / 1=不合格 / 2=判定不能。Parrhesiaの場所は `PARRHESIA_PATH`(既定: ../anjo-da-maquina/parrhesia)。
+終了コード 0=合格 / 1=不合格 / 2=判定不能。Parrhesiaの場所は `PARRHESIA_PATH`(既定: ../parrhesia、無ければ ../anjo-da-maquina/parrhesia)。
 
 ## 設計審査(要望→設計書)
 - G1-01 設計要素に根拠の要求IDが必須。無い/架空なら不合格(勝手な追加・架空の根拠)

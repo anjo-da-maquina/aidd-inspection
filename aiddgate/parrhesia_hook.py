@@ -7,7 +7,9 @@ import sys
 from pathlib import Path
 from .models import Finding, UND, PASS
 
-DEFAULT_PATH = Path(__file__).resolve().parents[2] / "anjo-da-maquina" / "parrhesia"
+_ROOT = Path(__file__).resolve().parents[2]
+# 置き場所は環境で2通り(../parrhesia か ../anjo-da-maquina/parrhesia)。
+DEFAULT_PATH = next((p for p in (_ROOT / "parrhesia", _ROOT / "anjo-da-maquina" / "parrhesia") if p.exists()), _ROOT / "parrhesia")
 
 
 def _load(path=None):
@@ -22,7 +24,7 @@ def _load(path=None):
 
 
 def git_diff(repo: str, base: str, head: str) -> str:
-    r = subprocess.run(["git", "-C", repo, "diff", base, head], capture_output=True, text=True)
+    r = subprocess.run(["git", "-C", repo, "diff", base, head], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         raise RuntimeError(r.stderr)
     return r.stdout
